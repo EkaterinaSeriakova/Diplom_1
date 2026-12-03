@@ -3,6 +3,11 @@ from unittest.mock import Mock
 
 from praktikum.burger import Burger
 from praktikum.ingredient_types import INGREDIENT_TYPE_SAUCE, INGREDIENT_TYPE_FILLING
+from test_data import (
+    BUN_NAME, BUN_PRICE,
+    SAUCE_NAME, SAUCE_PRICE,
+    FILLING_NAME, FILLING_PRICE,
+)
 
 
 class TestBurger:
@@ -61,37 +66,38 @@ class TestBurger:
         receipt = burger.get_receipt()
 
         # булка встречается дважды — верх и низ бургера
-        assert receipt.count("(==== black bun ====)") == 2
+        assert receipt.count(f"(==== {BUN_NAME} ====)") == 2
         # тип ингредиента выводится в нижнем регистре: соус и начинка
-        assert "= sauce hot sauce =" in receipt
-        assert "= filling cutlet =" in receipt
+        assert f"= sauce {SAUCE_NAME} =" in receipt
+        assert f"= filling {FILLING_NAME} =" in receipt
         # последняя строка чека — цена: булка × 2 + все ингредиенты
-        assert receipt.split("\n")[-1] == "Price: 400"
+        expected_price = BUN_PRICE * 2 + SAUCE_PRICE + FILLING_PRICE
+        assert receipt.split("\n")[-1] == f"Price: {expected_price}"
 
-    @pytest.mark.parametrize("ingredient_type, ingredient_name", [
-        (INGREDIENT_TYPE_SAUCE, "hot sauce"),
-        (INGREDIENT_TYPE_FILLING, "cutlet"),
+    @pytest.mark.parametrize("ingredient_type, ingredient_name, ingredient_price", [
+        (INGREDIENT_TYPE_SAUCE, SAUCE_NAME, SAUCE_PRICE),
+        (INGREDIENT_TYPE_FILLING, FILLING_NAME, FILLING_PRICE),
     ])
-    def test_get_receipt_shows_ingredient_type_and_name(self, ingredient_type, ingredient_name):
+    def test_get_receipt_shows_ingredient_type_and_name(self, ingredient_type, ingredient_name, ingredient_price):
         burger = Burger()
         bun = Mock()
-        bun.get_name.return_value = "black bun"
-        bun.get_price.return_value = 100
+        bun.get_name.return_value = BUN_NAME
+        bun.get_price.return_value = BUN_PRICE
         burger.set_buns(bun)
         ingredient = Mock()
         ingredient.get_type.return_value = ingredient_type
         ingredient.get_name.return_value = ingredient_name
-        ingredient.get_price.return_value = 100
+        ingredient.get_price.return_value = ingredient_price
         burger.add_ingredient(ingredient)
 
         receipt = burger.get_receipt()
         assert f"= {ingredient_type.lower()} {ingredient_name} =" in receipt
-        assert "Price: 300" in receipt
+        assert f"Price: {BUN_PRICE * 2 + ingredient_price}" in receipt
 
     def test_get_receipt_without_ingredients(self, burger, mock_bun):
         burger.set_buns(mock_bun)
 
         receipt = burger.get_receipt()
 
-        assert receipt.count("(==== black bun ====)") == 2
-        assert receipt.split("\n")[-1] == "Price: 200"
+        assert receipt.count(f"(==== {BUN_NAME} ====)") == 2
+        assert receipt.split("\n")[-1] == f"Price: {BUN_PRICE * 2}"
