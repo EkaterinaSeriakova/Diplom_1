@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+.coverage
+venv/
+allure_results/
+.pytest_cache/
